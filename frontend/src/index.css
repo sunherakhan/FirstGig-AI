@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer utilities {
+  .bg-hero-gradient {
+    background: radial-gradient(circle at 18% 20%, rgba(124, 58, 237, 0.28), transparent 45%),
+      radial-gradient(circle at 82% 15%, rgba(37, 99, 235, 0.30), transparent 45%),
+      linear-gradient(135deg, #070b1e 0%, #0b122e 55%, #131d47 100%);
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft;
+  }
+}
