@@ -1,4 +1,3 @@
-```javascript
 const API_BASE =
   import.meta.env.VITE_API_URL ||
   'https://firstgig-ai.onrender.com/api';
@@ -164,4 +163,3 @@ export const api = {
   submitReport: (payload) =>
     request('/reports', { method: 'POST', body: payload }),
 };
-```
