@@ -1,23 +1,6 @@
-<<<<<<< HEAD
 const API_BASE =
-  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ||
   'https://firstgig-ai.onrender.com/api';
-=======
-function resolveApiBase() {
-  let raw = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
-  if (!raw) return '/api';
-  if (!raw.startsWith('/') && !/^https?:\/\//i.test(raw)) {
-    const scheme = /^(localhost|127\.0\.0\.1)(:|\/|$)/i.test(raw) ? 'http' : 'https';
-    raw = `${scheme}://${raw}`;
-  }
-  if (/^https?:\/\//i.test(raw) && !raw.endsWith('/api')) {
-    return `${raw}/api`;
-  }
-  return raw;
-}
-
-const API_BASE = resolveApiBase();
->>>>>>> d8beeb5 (Update FirstGig AI project)
 
 const TOKEN_KEY = 'firstgig_token';
 
@@ -65,19 +48,6 @@ async function request(path, { method = 'GET', body, token } = {}) {
   const text = await response.text();
   const isHtml = /^\s*</.test(text);
   let data = null;
-<<<<<<< HEAD
-
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = { detail: text };
-  }
-
-  if (!response.ok) {
-    let message = 'Request failed';
-
-    if (data?.detail) {
-=======
   if (!isHtml && text) {
     try {
       data = JSON.parse(text);
@@ -91,7 +61,6 @@ async function request(path, { method = 'GET', body, token } = {}) {
     if (isHtml) {
       message = `Backend endpoint not reachable (HTTP ${response.status} at ${API_BASE}${path}). Check VITE_API_URL and backend deployment.`;
     } else if (data?.detail) {
->>>>>>> d8beeb5 (Update FirstGig AI project)
       if (Array.isArray(data.detail)) {
         message = data.detail
           .map((d) => d.msg || JSON.stringify(d))
