@@ -46,23 +46,23 @@ export default function Navbar({ transparent = false }) {
           <NavLink to="/opportunities" className={navLinkClass}>
             Explore Opportunities
           </NavLink>
-          <a
-            href="/#how-it-works"
+          <Link
+            to="/#how-it-works"
             className={`text-sm font-semibold transition-colors ${
               transparent ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-navy-900'
             }`}
           >
             How It Works
-          </a>
-          <a
-            href="/#ai-matching"
+          </Link>
+          <Link
+            to="/#ai-matching"
             className={`inline-flex items-center gap-1.5 text-sm font-semibold transition-colors ${
               transparent ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-navy-900'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 text-brandpurple-500" />
             AI Engine
-          </a>
+          </Link>
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
@@ -144,13 +144,13 @@ export default function Navbar({ transparent = false }) {
           >
             Explore Opportunities
           </Link>
-          <a
-            href="/#how-it-works"
+          <Link
+            to="/#how-it-works"
             onClick={() => setMobileOpen(false)}
             className="block py-2 text-sm font-semibold"
           >
             How It Works
-          </a>
+          </Link>
           <div className="pt-2 border-t border-slate-700/20 flex flex-col gap-2">
             {isAuthenticated ? (
               <>

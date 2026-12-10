@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import os
 from contextlib import asynccontextmanager
+import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.database import Base, SessionLocal, engine
 from app.routes import (
@@ -48,15 +49,33 @@ cors_origins_env = os.getenv(
     "CORS_ORIGINS",
     "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000",
 )
-allowed_origins = [origin.strip() for origin in cors_origins_env.split(",") if origin.strip()]
+allowed_origins = [
+    origin.strip().rstrip("/") for origin in cors_origins_env.split(",") if origin.strip()
+]
+allow_wildcard = "*" in allowed_origins
+cors_origin_regex = os.getenv(
+    "CORS_ORIGIN_REGEX",
+    r"^https://([a-zA-Z0-9-]+\.)?onrender\.com$",
+).strip() or None
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_credentials=True,
+    allow_origins=["*"] if allow_wildcard else allowed_origins,
+    allow_origin_regex=None if allow_wildcard else cors_origin_regex,
+    allow_credentials=False if allow_wildcard else True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, _exc: Exception):
+    """Ensure unexpected errors still return clean JSON instead of crashing responses."""
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred. Please try again."},
+    )
+
 
 app.include_router(auth_routes.router)
 app.include_router(student_routes.router)
@@ -66,6 +85,17 @@ app.include_router(recommendation_routes.router)
 app.include_router(application_routes.router)
 app.include_router(portfolio_routes.router)
 app.include_router(report_routes.router)
+
+
+@app.get("/", tags=["Health"])
+def root():
+    """Root endpoint confirming API availability."""
+    return {
+        "status": "ok",
+        "service": "FirstGig AI API",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
 
 
 @app.get("/api/health", tags=["Health"])

@@ -13,7 +13,7 @@ import DashboardLayout from '../../layouts/DashboardLayout';
 import Modal from '../../components/Modal';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import EmptyState from '../../components/EmptyState';
-import { api } from '../../services/api';
+import { api, normalizeExternalUrl } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 
 const STATUSES = ['Applied', 'Under Review', 'Shortlisted', 'Accepted', 'Rejected'];
@@ -55,6 +55,10 @@ export default function EmployerApplications() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    setSelectedOppId(searchParams.get('opp') || '');
+  }, [searchParams]);
 
   useEffect(() => {
     loadData(selectedOppId);
@@ -261,18 +265,21 @@ export default function EmployerApplications() {
                   Project Links
                 </h4>
                 <div className="space-y-1">
-                  {inspectProfile.student.project_links.map((link) => (
-                    <a
-                      key={link}
-                      href={link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1.5 text-xs font-semibold text-electric-600 hover:underline"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      {link}
-                    </a>
-                  ))}
+                  {inspectProfile.student.project_links
+                    .map((link) => ({ raw: link, href: normalizeExternalUrl(link) }))
+                    .filter((item) => item.href)
+                    .map((item) => (
+                      <a
+                        key={item.raw}
+                        href={item.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1.5 text-xs font-semibold text-electric-600 hover:underline"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        {item.raw}
+                      </a>
+                    ))}
                 </div>
               </div>
             )}
@@ -297,9 +304,9 @@ export default function EmployerApplications() {
                       </div>
                       <p className="text-xs text-slate-600">{p.description}</p>
                       <div className="flex flex-wrap gap-2 pt-1">
-                        {p.github_link && (
+                        {normalizeExternalUrl(p.github_link) && (
                           <a
-                            href={p.github_link}
+                            href={normalizeExternalUrl(p.github_link)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:underline"
@@ -307,9 +314,9 @@ export default function EmployerApplications() {
                             <Github className="w-3.5 h-3.5" /> GitHub
                           </a>
                         )}
-                        {p.live_link && (
+                        {normalizeExternalUrl(p.live_link) && (
                           <a
-                            href={p.live_link}
+                            href={normalizeExternalUrl(p.live_link)}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 text-xs font-semibold text-electric-600 hover:underline"

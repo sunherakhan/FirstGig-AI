@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import Modal from './Modal';
+import { normalizeExternalUrl } from '../services/api';
 
 export default function OpportunityModal({
   opportunity,
@@ -152,9 +153,9 @@ export default function OpportunityModal({
           <div className="flex flex-wrap gap-4 text-xs text-slate-500 pt-1">
             <span>Contact: {opportunity.employer?.full_name}</span>
             <span>Location: {opportunity.employer?.location}</span>
-            {opportunity.employer?.website && (
+            {normalizeExternalUrl(opportunity.employer?.website) && (
               <a
-                href={opportunity.employer.website}
+                href={normalizeExternalUrl(opportunity.employer.website)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-electric-600 hover:underline"

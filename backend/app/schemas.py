@@ -38,6 +38,14 @@ class StudentRegisterRequest(BaseModel):
     availability: str = Field(default="Part-time (10-15 hrs/wk)", max_length=80)
     experience_level: str = Field(default="Beginner", max_length=60)
 
+    @field_validator("full_name", "college", "education", "availability", "experience_level")
+    @classmethod
+    def strip_text(cls, v: str) -> str:
+        val = v.strip()
+        if not val:
+            raise ValueError("This field cannot be empty.")
+        return val
+
     @field_validator("email")
     @classmethod
     def validate_email(cls, v: str) -> str:
@@ -62,9 +70,22 @@ class EmployerRegisterRequest(BaseModel):
     website: str = Field(default="", max_length=255)
     location: str = Field(default="Remote", max_length=120)
 
+    @field_validator("full_name", "company_name", "company_description")
+    @classmethod
+    def strip_required_text(cls, v: str) -> str:
+        val = v.strip()
+        if not val:
+            raise ValueError("This field cannot be empty.")
+        return val
+
+    @field_validator("industry", "website", "location")
+    @classmethod
+    def strip_optional_text(cls, v: str) -> str:
+        return v.strip()
+
     @field_validator("email")
     @classmethod
-    def validate_email(cls, v: str) -> str:
+    def validate_email_emp(cls, v: str) -> str:
         val = v.strip().lower()
         if "@" not in val or "." not in val.split("@")[-1]:
             raise ValueError("Please enter a valid email address.")
@@ -133,6 +154,21 @@ class StudentProfileUpdate(BaseModel):
     bio: Optional[str] = Field(None, max_length=2000)
     project_links: Optional[List[str]] = None
 
+    @field_validator("full_name")
+    @classmethod
+    def strip_full_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip()
+        if len(val) < 2:
+            raise ValueError("Full name must be at least 2 characters.")
+        return val
+
+    @field_validator("college", "education", "availability", "experience_level", "bio")
+    @classmethod
+    def strip_optional_fields(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip() if v is not None else None
+
     @field_validator("skills", "interests", "project_links")
     @classmethod
     def normalize_lists(cls, v: Optional[List[str]]) -> Optional[List[str]]:
@@ -148,6 +184,21 @@ class EmployerProfileUpdate(BaseModel):
     industry: Optional[str] = Field(None, max_length=100)
     website: Optional[str] = Field(None, max_length=255)
     location: Optional[str] = Field(None, max_length=120)
+
+    @field_validator("full_name", "company_name")
+    @classmethod
+    def strip_nonempty_fields(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip()
+        if len(val) < 2:
+            raise ValueError("Field must be at least 2 characters.")
+        return val
+
+    @field_validator("company_description", "industry", "website", "location")
+    @classmethod
+    def strip_other_fields(cls, v: Optional[str]) -> Optional[str]:
+        return v.strip() if v is not None else None
 
 
 # ---------------------------------------------------------------------------
@@ -185,20 +236,41 @@ class OpportunityUpdate(BaseModel):
     description: Optional[str] = Field(None, min_length=15, max_length=4000)
     required_skills: Optional[List[str]] = None
     category: Optional[str] = Field(None, min_length=2, max_length=100)
-    experience_level: Optional[str] = Field(None, max_length=60)
-    duration: Optional[str] = Field(None, max_length=80)
-    deadline: Optional[str] = Field(None, max_length=30)
+    experience_level: Optional[str] = Field(None, min_length=2, max_length=60)
+    duration: Optional[str] = Field(None, min_length=2, max_length=80)
+    deadline: Optional[str] = Field(None, min_length=4, max_length=30)
     is_paid: Optional[bool] = None
-    payment_details: Optional[str] = Field(None, max_length=180)
+    payment_details: Optional[str] = Field(None, min_length=2, max_length=180)
     work_mode: Optional[Literal["Remote", "Onsite", "Hybrid"]] = None
     status: Optional[Literal["Open", "Closed"]] = None
+
+    @field_validator(
+        "title",
+        "description",
+        "category",
+        "experience_level",
+        "duration",
+        "deadline",
+        "payment_details",
+    )
+    @classmethod
+    def strip_opp_text(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip()
+        if not val:
+            raise ValueError("This field cannot be empty.")
+        return val
 
     @field_validator("required_skills")
     @classmethod
     def normalize_skills(cls, v: Optional[List[str]]) -> Optional[List[str]]:
         if v is None:
             return None
-        return clean_string_list(v)
+        cleaned = clean_string_list(v)
+        if not cleaned:
+            raise ValueError("At least one required skill is needed.")
+        return cleaned
 
 
 class EmployerSummary(BaseModel):

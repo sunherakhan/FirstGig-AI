@@ -395,11 +395,14 @@ export default function EmployerOpportunities() {
                 value={form.is_paid ? 'paid' : 'unpaid'}
                 onChange={(e) => {
                   const paidBool = e.target.value === 'paid';
+                  const currentDetails = (form.payment_details || '').trim();
                   setForm({
                     ...form,
                     is_paid: paidBool,
                     payment_details: paidBool
-                      ? form.payment_details || '$200 stipend'
+                      ? !currentDetails || currentDetails.toLowerCase().startsWith('unpaid')
+                        ? '$200 stipend'
+                        : currentDetails
                       : 'Unpaid (Mentorship & Certificate)',
                   });
                 }}

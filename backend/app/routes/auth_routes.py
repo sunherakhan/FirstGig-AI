@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Tuple
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import (
@@ -61,7 +62,14 @@ def register_student(payload: StudentRegisterRequest, db: Session = Depends(get_
         bio="",
         project_links=[],
     )
-    created = store.create(student)
+    try:
+        created = store.create(student)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        ) from exc
     token = create_access_token(created.id, "student", created.email)
     return AuthResponse(
         access_token=token,
@@ -95,7 +103,14 @@ def register_employer(payload: EmployerRegisterRequest, db: Session = Depends(ge
         location=payload.location.strip() or "Remote",
         is_demo_verified=False,  # Real user signups never receive fake verification
     )
-    created = store.create(employer)
+    try:
+        created = store.create(employer)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists.",
+        ) from exc
     token = create_access_token(created.id, "employer", created.email)
     return AuthResponse(
         access_token=token,
@@ -111,6 +126,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
     employer = db.query(Employer).filter(Employer.email == payload.email).first()
 
     if payload.role == "student" or (payload.role is None and student is not None):
+        if not student and employer is not None and payload.role == "student":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="This email is registered as an Employer account. Switch to the Employer tab to sign in.",
+            )
         if not student or not verify_password(payload.password, student.password_hash):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -124,6 +144,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
         )
 
     if payload.role == "employer" or (payload.role is None and employer is not None):
+        if not employer and student is not None and payload.role == "employer":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="This email is registered as a Student account. Switch to the Student tab to sign in.",
+            )
         if not employer or not verify_password(payload.password, employer.password_hash):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

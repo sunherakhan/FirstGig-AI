@@ -53,24 +53,24 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2 text-sm">
               <li>
-                <a href="/#ai-matching" className="hover:text-white transition-colors">
+                <Link to="/#ai-matching" className="hover:text-white transition-colors">
                   AI Recommendation Engine
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#how-it-works" className="hover:text-white transition-colors">
+                <Link to="/#how-it-works" className="hover:text-white transition-colors">
                   Student &amp; Business Flow
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#benefits" className="hover:text-white transition-colors">
+                <Link to="/#benefits" className="hover:text-white transition-colors">
                   Benefits
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#safety" className="hover:text-white transition-colors">
+                <Link to="/#safety" className="hover:text-white transition-colors">
                   Trust &amp; Safety
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

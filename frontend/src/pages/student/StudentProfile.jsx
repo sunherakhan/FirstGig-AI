@@ -36,6 +36,21 @@ const INTEREST_SUGGESTIONS = [
   'QA & Testing',
 ];
 
+const AVAILABILITY_OPTIONS = [
+  'Part-time (10-15 hrs/wk)',
+  'Flexible (5-10 hrs/wk)',
+  'Flexible (15 hrs/wk)',
+  'Weekends Only',
+  'Full-time (Summer / Break)',
+];
+
+const EXPERIENCE_OPTIONS = [
+  'No Experience Required',
+  'Beginner',
+  'Fresher',
+  'Intermediate',
+];
+
 export default function StudentProfile() {
   const { updateUserLocal } = useAuth();
   const { toast } = useToast();
@@ -150,10 +165,14 @@ export default function StudentProfile() {
                 onChange={(e) => setForm({ ...form, availability: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-electric-500/30"
               >
-                <option>Part-time (10-15 hrs/wk)</option>
-                <option>Flexible (5-10 hrs/wk)</option>
-                <option>Weekends Only</option>
-                <option>Full-time (Summer / Break)</option>
+                {form.availability && !AVAILABILITY_OPTIONS.includes(form.availability) && (
+                  <option value={form.availability}>{form.availability}</option>
+                )}
+                {AVAILABILITY_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -166,10 +185,14 @@ export default function StudentProfile() {
                 onChange={(e) => setForm({ ...form, experience_level: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-electric-500/30"
               >
-                <option>No Experience Required</option>
-                <option>Beginner</option>
-                <option>Fresher</option>
-                <option>Intermediate</option>
+                {form.experience_level && !EXPERIENCE_OPTIONS.includes(form.experience_level) && (
+                  <option value={form.experience_level}>{form.experience_level}</option>
+                )}
+                {EXPERIENCE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

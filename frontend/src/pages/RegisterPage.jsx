@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Briefcase, GraduationCap, UserPlus } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
@@ -63,9 +63,16 @@ export default function RegisterPage() {
     website: '',
   });
 
-  const { registerStudent, registerEmployer } = useAuth();
+  const { registerStudent, registerEmployer, isAuthenticated, role: currentRole, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const paramRole = searchParams.get('role');
+    if (paramRole === 'employer' || paramRole === 'student') {
+      setRole(paramRole);
+    }
+  }, [searchParams]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,6 +106,20 @@ export default function RegisterPage() {
               Choose your role to unlock AI opportunity matching or publish beginner-friendly gigs.
             </p>
           </div>
+
+          {isAuthenticated && (
+            <div className="mb-6 p-4 rounded-2xl bg-electric-500/10 border border-electric-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-navy-900">
+                Currently signed in as <strong>{user?.full_name}</strong> ({currentRole}).
+              </span>
+              <Link
+                to={currentRole === 'employer' ? '/employer/dashboard' : '/student/dashboard'}
+                className="px-3.5 py-1.5 rounded-xl bg-navy-900 text-white font-bold hover:bg-navy-800"
+              >
+                Go to Dashboard
+              </Link>
+            </div>
+          )}
 
           {/* Role Switcher */}
           <div className="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-slate-100 mb-7">
@@ -335,7 +356,7 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-navy-900 mb-1.5">
                       Industry
@@ -361,6 +382,20 @@ export default function RegisterPage() {
                         setEmployerForm({ ...employerForm, location: e.target.value })
                       }
                       placeholder="Remote / City"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-electric-500/30"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-navy-900 mb-1.5">
+                      Website (Optional)
+                    </label>
+                    <input
+                      type="url"
+                      value={employerForm.website}
+                      onChange={(e) =>
+                        setEmployerForm({ ...employerForm, website: e.target.value })
+                      }
+                      placeholder="https://company.com"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-electric-500/30"
                     />
                   </div>

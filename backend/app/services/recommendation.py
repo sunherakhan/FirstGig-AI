@@ -20,8 +20,12 @@ SKILL_ALIASES: Dict[str, str] = {
     "python3": "python",
     "reactjs": "react",
     "react.js": "react",
+    "vuejs": "vue",
+    "vue.js": "vue",
     "nextjs": "next.js",
     "nodejs": "node.js",
+    "node": "node.js",
+    "expressjs": "express",
     "tailwindcss": "tailwind css",
     "tailwind": "tailwind css",
     "ml": "machine learning",
@@ -73,8 +77,26 @@ EXPERIENCE_RANKS: Dict[str, int] = {
 
 def normalize_token(value: str) -> str:
     """Normalize a skill or interest string for reliable matching."""
-    cleaned = re.sub(r"\s+", " ", value.strip().lower())
+    if value is None:
+        return ""
+    cleaned = re.sub(r"\s+", " ", str(value).strip().lower())
     return SKILL_ALIASES.get(cleaned, cleaned)
+
+
+def _skills_match(req_norm: str, student_norm: str) -> bool:
+    """Match normalized skills without substring false positives (e.g. 'java' vs 'javascript')."""
+    if req_norm == student_norm:
+        return True
+    req_tokens = [t for t in re.split(r"[\s/,&.-]+", req_norm) if t]
+    stu_tokens = [t for t in re.split(r"[\s/,&.-]+", student_norm) if t]
+    if not req_tokens or not stu_tokens:
+        return False
+    # Multi-word phrase containment at whole-token boundaries (e.g., 'react' in 'react native')
+    if len(req_tokens) == 1 and req_tokens[0] in stu_tokens:
+        return True
+    if len(stu_tokens) == 1 and stu_tokens[0] in req_tokens:
+        return True
+    return False
 
 
 def _skill_set(items: Sequence[str]) -> Dict[str, str]:
@@ -218,12 +240,8 @@ def rank_opportunities_for_student(
 
         opp_text_lower = f"{opp.title} {opp.description}".lower()
         for norm_req, display_req in req_skill_map.items():
-            if norm_req in student_skill_map:
-                matching_skills.append(display_req)
-            elif any(
-                norm_req in s_norm or s_norm in norm_req
-                for s_norm in student_skill_map
-                if len(s_norm) > 2
+            if norm_req in student_skill_map or any(
+                _skills_match(norm_req, s_norm) for s_norm in student_skill_map
             ):
                 matching_skills.append(display_req)
             else:

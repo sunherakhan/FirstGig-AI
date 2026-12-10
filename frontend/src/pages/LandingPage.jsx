@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
@@ -69,9 +69,19 @@ const DEMO_TESTIMONIALS = [
 ];
 
 export default function LandingPage() {
+  const { hash } = useLocation();
   const [activePreset, setActivePreset] = useState(0);
   const [previewMatches, setPreviewMatches] = useState([]);
   const [previewLoading, setPreviewLoading] = useState(true);
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  }, [hash]);
 
   useEffect(() => {
     let active = true;

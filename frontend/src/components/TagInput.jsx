@@ -11,12 +11,19 @@ export default function TagInput({
   const [input, setInput] = useState('');
 
   const addTag = (raw) => {
-    const text = raw.trim();
-    if (!text) return;
-    const exists = values.some((v) => v.toLowerCase() === text.toLowerCase());
-    if (!exists) {
-      onChange([...values, text]);
-    }
+    const parts = String(raw || '')
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (!parts.length) return;
+    const next = [...values];
+    parts.forEach((text) => {
+      const exists = next.some((v) => v.toLowerCase() === text.toLowerCase());
+      if (!exists) {
+        next.push(text);
+      }
+    });
+    onChange(next);
     setInput('');
   };
 
@@ -27,6 +34,12 @@ export default function TagInput({
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
+      addTag(input);
+    }
+  };
+
+  const handleBlur = () => {
+    if (input.trim()) {
       addTag(input);
     }
   };
@@ -48,6 +61,7 @@ export default function TagInput({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
           placeholder={placeholder}
           className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-electric-500/30 focus:border-electric-500"
         />

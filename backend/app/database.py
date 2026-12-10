@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any, Dict, Generator, List, Optional
 
 from dotenv import load_dotenv
@@ -17,8 +18,13 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 load_dotenv()
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+DEFAULT_SQLITE_URL = f"sqlite:///{(BACKEND_DIR / 'firstgig.db').as_posix()}"
+
 DATABASE_BACKEND = os.getenv("DATABASE_BACKEND", "sqlite").lower()
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./firstgig.db")
+DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_SQLITE_URL).strip() or DEFAULT_SQLITE_URL
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args, echo=False)

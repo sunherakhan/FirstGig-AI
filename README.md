@@ -107,6 +107,8 @@ The recommendation service (`backend/app/services/recommendation.py`) computes a
 ```text
 FirstGig-AI/
 ├── frontend/
+│   ├── public/
+│   │   └── _redirects          # SPA rewrite rule for Render Static Site
 │   ├── src/
 │   │   ├── assets/
 │   │   ├── components/
@@ -137,6 +139,8 @@ FirstGig-AI/
 │   └── requirements.txt
 ├── .env.example
 ├── .gitignore
+├── render.yaml                 # Blueprint for Render Web Service + Static Site
+├── RUN-FIRSTGIG.bat            # One-click Windows launcher
 └── README.md
 ```
 
@@ -144,7 +148,27 @@ FirstGig-AI/
 
 ## Installation & Running Locally
 
-### 1. Backend Setup (FastAPI)
+### Prerequisites
+- **Python 3.10+**
+- **Node.js 18+** and **npm**
+
+### Option A: One-Click Launcher (Windows)
+
+After installing dependencies once (Steps 1 & 2 below), double-click `RUN-FIRSTGIG.bat` in the project root to start both the FastAPI backend (`http://127.0.0.1:8000`) and the Vite frontend (`http://localhost:5173`) and open the app in your browser.
+
+### Option B: Manual Setup
+
+#### 1. Environment Configuration (Optional for Local Dev)
+
+Local development works out of the box using SQLite and Vite's `/api` proxy. To customize secrets or origins, copy `.env.example` to `.env` in the repository root:
+
+```bash
+cp .env.example .env
+# Windows PowerShell:
+# Copy-Item .env.example .env
+```
+
+#### 2. Backend Setup (FastAPI)
 
 ```bash
 cd FirstGig-AI/backend
@@ -155,14 +179,15 @@ python -m venv .venv
 # source .venv/bin/activate
 
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-- FastAPI server runs at: `http://localhost:8000`
-- Interactive Swagger docs: `http://localhost:8000/docs`
-- SQLite database (`firstgig.db`) and demo seed data are automatically initialized on first startup.
+- FastAPI server runs at: `http://127.0.0.1:8000`
+- Health check: `http://127.0.0.1:8000/api/health`
+- Interactive Swagger docs: `http://127.0.0.1:8000/docs`
+- SQLite database (`backend/firstgig.db`) and demo seed data are automatically initialized on first startup.
 
-### 2. Frontend Setup (React + Vite)
+#### 3. Frontend Setup (React + Vite)
 
 ```bash
 cd FirstGig-AI/frontend
@@ -170,15 +195,45 @@ npm install
 npm run dev
 ```
 
-- Frontend runs at: `http://localhost:5173`
-- Vite proxies `/api/*` requests directly to `http://127.0.0.1:8000`.
+> **Windows PowerShell note:** If `npm` fails with `running scripts is disabled on this system`, run `npm.cmd install` and `npm.cmd run dev` instead.
 
-### 3. Running Backend Tests
+- Frontend runs at: `http://localhost:5173`
+- Vite automatically proxies `/api/*` requests directly to `http://127.0.0.1:8000` (so you do **not** need `VITE_API_URL` set locally).
+
+#### 4. Running Backend Tests & Frontend Build
 
 ```bash
+# Backend tests (from FirstGig-AI/ or FirstGig-AI/backend/)
 cd FirstGig-AI/backend
 python -m pytest tests/test_api.py -v
+
+# Frontend production build check
+cd ../frontend
+npm run build
 ```
+
+---
+
+## Deploying to Render (and Fixing "Failed to fetch")
+
+If the hosted frontend shows **"Failed to fetch"** during registration or login, it means the browser could not reach the backend API (usually because `VITE_API_URL` was not set on the Static Site, `CORS_ORIGINS` blocked the frontend origin, or the backend service was not deployed/running).
+
+You can deploy both services automatically with the included [`render.yaml`](render.yaml) Blueprint, or configure them manually:
+
+1. **Backend Web Service (`firstgig-ai-backend`)**:
+   - **Root Directory**: `backend`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Environment Variables**:
+     - `FIRSTGIG_SECRET_KEY`: strong random secret string
+     - `CORS_ORIGINS`: `https://firstgig-ai-frontend.onrender.com,http://localhost:5173` (replace with your actual frontend URL, no trailing slash)
+2. **Frontend Static Site (`firstgig-ai-frontend`)**:
+   - **Root Directory**: `frontend`
+   - **Build Command**: `npm ci && npm run build`
+   - **Publish Directory**: `dist`
+   - **Environment Variables**:
+     - `VITE_API_URL`: `https://<your-backend-service>.onrender.com/api` (must be set **before** building the static site, because Vite embeds `VITE_*` variables at build time)
+   - **Rewrite Rule**: `/*` → `/index.html` (`200` Rewrite) — included via `frontend/public/_redirects` and `render.yaml` so refreshing routes like `/register` or `/student/dashboard` does not 404.
 
 ---
 

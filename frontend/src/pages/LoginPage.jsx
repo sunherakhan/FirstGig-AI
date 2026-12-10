@@ -11,7 +11,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, isAuthenticated, role: currentRole, user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -46,6 +46,20 @@ export default function LoginPage() {
               Access your personalized AI matches, applications, or employer portal.
             </p>
           </div>
+
+          {isAuthenticated && (
+            <div className="mb-6 p-4 rounded-2xl bg-electric-500/10 border border-electric-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="font-semibold text-navy-900">
+                Signed in as <strong>{user?.full_name}</strong> ({currentRole}).
+              </span>
+              <Link
+                to={currentRole === 'employer' ? '/employer/dashboard' : '/student/dashboard'}
+                className="px-3.5 py-1.5 rounded-xl bg-navy-900 text-white font-bold hover:bg-navy-800"
+              >
+                Open Dashboard
+              </Link>
+            </div>
+          )}
 
           {/* Role Toggle */}
           <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 mb-6">

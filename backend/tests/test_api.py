@@ -231,3 +231,109 @@ def test_full_platform_workflow_and_persistence(test_db_path: Path):
         my_port = client2.get("/api/portfolio", headers=headers2)
         assert my_port.status_code == 200
         assert len(my_port.json()) == 1
+
+
+def test_cors_validation_ai_boundaries_and_crud(test_db_path: Path):
+    app = _load_fresh_app()
+    with TestClient(app) as client:
+        # Root & CORS preflight for Render frontend origin
+        root_res = client.get("/")
+        assert root_res.status_code == 200
+        assert root_res.json()["status"] == "ok"
+
+        preflight = client.options(
+            "/api/auth/register/student",
+            headers={
+                "Origin": "https://firstgig-ai-frontend.onrender.com",
+                "Access-Control-Request-Method": "POST",
+            },
+        )
+        assert preflight.status_code == 200
+        assert (
+            preflight.headers.get("access-control-allow-origin")
+            == "https://firstgig-ai-frontend.onrender.com"
+        )
+
+        # Whitespace-only required fields should be rejected
+        bad_reg = client.post(
+            "/api/auth/register/student",
+            json={
+                "full_name": "   ",
+                "email": "blank@college.edu",
+                "password": "Password123",
+                "college": "   ",
+                "education": "B.Tech",
+            },
+        )
+        assert bad_reg.status_code == 422
+
+        # Wrong-role login guidance
+        wrong_role = client.post(
+            "/api/auth/login",
+            json={
+                "email": "elena@novatech.demo",
+                "password": "Demo@1234",
+                "role": "student",
+            },
+        )
+        assert wrong_role.status_code == 401
+        assert "Employer" in wrong_role.json()["detail"]
+
+        # AI skill matching should NOT falsely match 'Java' with 'JavaScript'
+        preview_res = client.post(
+            "/api/recommendations/preview",
+            json={
+                "skills": ["JavaScript"],
+                "interests": ["Web Development"],
+                "availability": "Part-time (10-15 hrs/wk)",
+                "experience_level": "Beginner",
+            },
+        )
+        assert preview_res.status_code == 200
+        # Ensure JavaScript does not match Junior Java Developer's 'Java' skill
+        from app.services.recommendation import _skills_match
+
+        assert _skills_match("java", "javascript") is False
+        assert _skills_match("go", "mongodb") is False
+        assert _skills_match("react", "react") is True
+        assert _skills_match("react", "react native") is True
+
+        # Employer opportunity edit & delete
+        emp_login = client.post(
+            "/api/auth/login",
+            json={"email": "elena@novatech.demo", "password": "Demo@1234", "role": "employer"},
+        )
+        assert emp_login.status_code == 200
+        emp_headers = {"Authorization": f"Bearer {emp_login.json()['access_token']}"}
+
+        dash_res = client.get("/api/employers/dashboard", headers=emp_headers)
+        assert dash_res.status_code == 200
+
+        created = client.post(
+            "/api/opportunities",
+            headers=emp_headers,
+            json={
+                "title": "Temp Test Listing",
+                "description": "Testing full create update and delete lifecycle for opportunities.",
+                "required_skills": ["Python"],
+                "category": "Software Development",
+                "experience_level": "Beginner",
+                "duration": "2 weeks",
+                "deadline": "2027-04-01",
+                "is_paid": True,
+                "payment_details": "$150",
+                "work_mode": "Remote",
+            },
+        ).json()
+        opp_id = created["id"]
+
+        updated = client.put(
+            f"/api/opportunities/{opp_id}",
+            headers=emp_headers,
+            json={"status": "Closed", "title": "Updated Test Listing"},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["status"] == "Closed"
+
+        deleted = client.delete(f"/api/opportunities/{opp_id}", headers=emp_headers)
+        assert deleted.status_code == 200

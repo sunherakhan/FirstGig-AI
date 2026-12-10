@@ -15,7 +15,7 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import TagInput from '../../components/TagInput';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import EmptyState from '../../components/EmptyState';
-import { api } from '../../services/api';
+import { api, normalizeExternalUrl } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 
 const EMPTY_FORM = {
@@ -206,9 +206,9 @@ export default function StudentPortfolio() {
                 </span>
 
                 <div className="flex items-center gap-2">
-                  {item.github_link && (
+                  {normalizeExternalUrl(item.github_link) && (
                     <a
-                      href={item.github_link}
+                      href={normalizeExternalUrl(item.github_link)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-navy-900 font-semibold hover:bg-slate-200"
@@ -217,9 +217,9 @@ export default function StudentPortfolio() {
                       Code
                     </a>
                   )}
-                  {item.live_link && (
+                  {normalizeExternalUrl(item.live_link) && (
                     <a
-                      href={item.live_link}
+                      href={normalizeExternalUrl(item.live_link)}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-electric-500/10 text-electric-600 font-semibold hover:bg-electric-500/20"

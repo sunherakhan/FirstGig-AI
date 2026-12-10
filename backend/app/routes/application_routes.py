@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_employer, get_current_student
@@ -55,7 +56,14 @@ def apply_to_opportunity(
         cover_note=payload.cover_note.strip(),
         status="Applied",
     )
-    created = store.create(app)
+    try:
+        created = store.create(app)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You have already applied to this opportunity.",
+        ) from exc
     return serialize_application(created, include_student=False)
 
 
